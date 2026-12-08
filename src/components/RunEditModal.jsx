@@ -45,18 +45,21 @@ function RunEditModal({
         setDurationH(run.durationH || 0);
         setDurationM(run.durationM || 0);
         setDurationS(run.durationS || 0);
-        setPaceM(run.paceM || "");
-        setPaceS(run.paceS || "");
+        setPaceM(run.paceM ?? "");
+        setPaceS(run.paceS ?? "");
         setMountainRun(run.mountainRun || false);
         setNotes(run.notes || "");
         if (run.weather_data) {
           setWeatherType(run.weather_data.type || "sunny");
           setWeatherTemp(String(run.weather_data.temp ?? "15"));
           setWeatherHumidity(String(run.weather_data.humidity ?? "60"));
-        } else if (run.weatherType || run.weatherTemp) {
+        } else if (
+          run.weatherType !== undefined ||
+          run.weatherTemp !== undefined
+        ) {
           setWeatherType(run.weatherType || "sunny");
-          setWeatherTemp(String(run.weatherTemp || "15"));
-          setWeatherHumidity(String(run.weatherHumidity || "60"));
+          setWeatherTemp(String(run.weatherTemp ?? "15"));
+          setWeatherHumidity(String(run.weatherHumidity ?? "60"));
         } else {
           setWeatherType("sunny");
           setWeatherTemp("15");
@@ -78,6 +81,7 @@ function RunEditModal({
       setPaceS("");
       setWeatherType("sunny");
       setWeatherTemp("15");
+      setWeatherHumidity("60");
       setMountainRun(false);
       setNotes("");
       setChartRecords(null);
@@ -119,12 +123,16 @@ function RunEditModal({
     if (lastEditedGroup === "duration") {
       updatePaceFromDuration(val, durationH, durationM, durationS);
     } else {
-      updateDurationFromPace(val, parseInt(paceM) || 0, parseInt(paceS) || 0);
+      updateDurationFromPace(
+        val,
+        parseInt(paceM, 10) || 0,
+        parseInt(paceS, 10) || 0,
+      );
     }
   };
 
   const handleDurationFieldChange = (type, val) => {
-    const num = parseInt(val) || 0;
+    const num = parseInt(val, 10) || 0;
     let h = durationH,
       m = durationM,
       s = durationS;
@@ -146,7 +154,7 @@ function RunEditModal({
   };
 
   const handlePaceFieldChange = (type, val) => {
-    const num = parseInt(val) || 0;
+    const num = parseInt(val, 10) || 0;
     let pm = paceM,
       ps = paceS;
     if (type === "m") {
@@ -169,9 +177,9 @@ function RunEditModal({
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
   };
@@ -296,7 +304,9 @@ function RunEditModal({
           const prevLat = parseFloat(prevPt.getAttribute("lat"));
           const prevLon = parseFloat(prevPt.getAttribute("lon"));
           const prevTimeNode = prevPt.getElementsByTagName("time")[0];
-          const prevTime = prevTimeNode ? new Date(prevTimeNode.textContent) : null;
+          const prevTime = prevTimeNode
+            ? new Date(prevTimeNode.textContent)
+            : null;
 
           segmentDist = calculateDistance(prevLat, prevLon, lat, lon);
           totalDistanceKm += segmentDist;
@@ -306,7 +316,7 @@ function RunEditModal({
           }
 
           if (timeDiffSec > 0 && timeDiffSec < 60) {
-            const speedKmH = (segmentDist / (timeDiffSec / 3600));
+            const speedKmH = segmentDist / (timeDiffSec / 3600);
             if (speedKmH > 1.2) {
               movingSeconds += timeDiffSec;
             }
@@ -318,7 +328,7 @@ function RunEditModal({
           pt.getElementsByTagName("gpxtpx:hr")[0];
         let pointHr = null;
         if (hrNode) {
-          pointHr = parseInt(hrNode.textContent);
+          pointHr = parseInt(hrNode.textContent, 10);
           hrSum += pointHr;
           hrCount++;
         }
@@ -406,13 +416,14 @@ function RunEditModal({
         } else if (i > 0 && lat && lon) {
           const prevPt = trackpoints[i - 1];
           const prevLatNode = prevPt.getElementsByTagName("LatitudeDegrees")[0];
-          const prevLonNode = prevPt.getElementsByTagName("LongitudeDegrees")[0];
+          const prevLonNode =
+            prevPt.getElementsByTagName("LongitudeDegrees")[0];
           if (prevLatNode && prevLonNode) {
             currentDistKm += calculateDistance(
               parseFloat(prevLatNode.textContent),
               parseFloat(prevLonNode.textContent),
               lat,
-              lon
+              lon,
             );
           }
         }
@@ -420,7 +431,9 @@ function RunEditModal({
         if (i > 0) {
           const prevPt = trackpoints[i - 1];
           const prevTimeNode = prevPt.getElementsByTagName("Time")[0];
-          const prevTime = prevTimeNode ? new Date(prevTimeNode.textContent) : null;
+          const prevTime = prevTimeNode
+            ? new Date(prevTimeNode.textContent)
+            : null;
 
           const distDeltaKm = currentDistKm - totalDistanceKm;
           let timeDiffSec = 0;
@@ -442,7 +455,7 @@ function RunEditModal({
         const hrNode = pt.getElementsByTagName("Value")[0];
         let pointHr = null;
         if (hrNode) {
-          pointHr = parseInt(hrNode.textContent);
+          pointHr = parseInt(hrNode.textContent, 10);
           hrSum += pointHr;
           hrCount++;
         }
@@ -473,8 +486,11 @@ function RunEditModal({
       setDistance(finalDistance);
 
       if (movingSeconds === 0 && startTime && trackpoints.length > 1) {
-        const lastTimeNode = trackpoints[trackpoints.length - 1].getElementsByTagName("Time")[0];
-        const endTime = lastTimeNode ? new Date(lastTimeNode.textContent) : null;
+        const lastTimeNode =
+          trackpoints[trackpoints.length - 1].getElementsByTagName("Time")[0];
+        const endTime = lastTimeNode
+          ? new Date(lastTimeNode.textContent)
+          : null;
         if (endTime) movingSeconds = (endTime - startTime) / 1000;
       }
 
@@ -529,6 +545,20 @@ function RunEditModal({
     handleFileRoute(file);
   };
 
+  const parseTemperature = (val) => {
+    const normalized = String(val ?? "")
+      .trim()
+      .replace(",", ".");
+    const parsed = Number.parseFloat(normalized);
+    if (Number.isNaN(parsed)) return 15;
+    return Math.round(parsed * 10) / 10;
+  };
+
+  const parseHumidity = (val) => {
+    const parsed = Number.parseInt(String(val ?? "").trim(), 10);
+    return Number.isNaN(parsed) ? 60 : parsed;
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
 
@@ -536,28 +566,31 @@ function RunEditModal({
     const finalChartRecords =
       chartRecords || (existingRun ? existingRun.chart_records : null);
 
+    const finalTemp = parseTemperature(weatherTemp);
+    const finalHumidity = parseHumidity(weatherHumidity);
+
     const runData = {
       id:
         runId || `run_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       date,
       time,
       distance: parseFloat(distance),
-      hr: hr ? parseInt(hr) : null,
-      durationH: parseInt(durationH) || 0,
-      durationM: parseInt(durationM) || 0,
-      durationS: parseInt(durationS) || 0,
-      paceM: parseInt(paceM) || 0,
-      paceS: parseInt(paceS) || 0,
+      hr: hr ? parseInt(hr, 10) : null,
+      durationH: parseInt(durationH, 10) || 0,
+      durationM: parseInt(durationM, 10) || 0,
+      durationS: parseInt(durationS, 10) || 0,
+      paceM: parseInt(paceM, 10) || 0,
+      paceS: parseInt(paceS, 10) || 0,
       weatherType,
-      weatherTemp: parseInt(weatherTemp) || 15,
+      weatherTemp: finalTemp,
       mountainRun,
       notes,
       source: runId && existingRun ? existingRun.source : "activity_file",
       chart_records: finalChartRecords,
       weather_data: {
         type: weatherType,
-        temp: parseInt(weatherTemp) || 15,
-        humidity: parseInt(weatherHumidity) || 60,
+        temp: finalTemp,
+        humidity: finalHumidity,
       },
     };
     onSave(runData);
@@ -566,10 +599,7 @@ function RunEditModal({
   if (!isOpen) return null;
 
   return (
-    <div
-      className="modalOverlay active"
-      onClick={onClose}
-    >
+    <div className="modalOverlay active" onClick={onClose}>
       <div className="modalContent" onClick={(e) => e.stopPropagation()}>
         <header className="modalHeader">
           <h3 className="modalTitle">{runId ? "Edit Run" : "Add Run"}</h3>
@@ -585,7 +615,7 @@ function RunEditModal({
         <div className="modalBody">
           {!runId && (
             <div
-              className={`fileDropzone center`}
+              className={`fileDropzone center ${isDragging ? "dragging" : ""}`}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
@@ -746,8 +776,8 @@ function RunEditModal({
                 <input
                   type="number"
                   id="inputWeatherTemp"
-                  step="1"
-                  placeholder="e.g., 18"
+                  step="0.1"
+                  placeholder="e.g., 18.5"
                   value={weatherTemp}
                   onChange={(e) => setWeatherTemp(e.target.value)}
                 />
